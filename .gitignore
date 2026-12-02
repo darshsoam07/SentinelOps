@@ -17,3 +17,7 @@ playwright-report/
 *.egg-info/
 .coverage
 coverage.xml
+infrastructure/kubernetes/secrets.yaml
+*secret*.yaml
+!*secret*.yaml.example
+!*secrets*.yaml.example

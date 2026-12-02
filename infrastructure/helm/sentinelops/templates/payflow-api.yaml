@@ -1,0 +1,92 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: payflow-api
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sentinelops.labels" . | nindent 4 }}
+    app.kubernetes.io/name: payflow-api
+spec:
+  type: {{ .Values.payflow.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.payflow.service.port }}
+      targetPort: 8000
+      nodePort: {{ .Values.payflow.service.nodePort }}
+  selector:
+    app.kubernetes.io/name: payflow-api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payflow-api
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sentinelops.labels" . | nindent 4 }}
+    app.kubernetes.io/name: payflow-api
+spec:
+  replicas: {{ .Values.payflow.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: payflow-api
+  template:
+    metadata:
+      labels:
+        {{- include "sentinelops.labels" . | nindent 8 }}
+        app.kubernetes.io/name: payflow-api
+    spec:
+      serviceAccountName: payflow-api-sa
+      securityContext:
+        {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
+      containers:
+        - name: payflow-api
+          image: "{{ .Values.payflow.image.repository }}:{{ .Values.payflow.image.tag }}"
+          imagePullPolicy: {{ .Values.payflow.image.pullPolicy }}
+          command:
+            - sh
+            - -ec
+            - "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+          securityContext:
+            {{- toYaml .Values.security.containerSecurityContext | nindent 12 }}
+          env:
+            - name: PAYFLOW_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: payflow-db-secret
+                  key: PAYFLOW_DATABASE_URL
+            - name: SENTINELOPS_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: payflow-auth-secret
+                  key: SENTINELOPS_JWT_SECRET
+            - name: DASHBOARD_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: payflow-config
+                  key: DASHBOARD_ORIGINS
+            - name: SENTINELOPS_OPERATOR
+              valueFrom:
+                configMapKeyRef:
+                  name: payflow-config
+                  key: SENTINELOPS_OPERATOR
+          ports:
+            - name: http
+              containerPort: 8000
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          resources:
+            {{- toYaml .Values.payflow.resources | nindent 12 }}

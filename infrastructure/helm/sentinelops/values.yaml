@@ -1,0 +1,88 @@
+# Default values for SentinelOps and PayFlow on local kind/Kubernetes.
+
+global:
+  environment: local
+
+namespace: sentinelops
+
+security:
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+
+# SentinelOps API configuration
+sentinelops:
+  replicaCount: 1
+  image:
+    repository: sentinel-ops-api
+    tag: local
+    pullPolicy: IfNotPresent
+  service:
+    type: NodePort
+    port: 8000
+    nodePort: 30080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+  operator: "operator"
+  dashboardOrigins: "http://localhost:8080,http://localhost:5173"
+  prometheusUrl: "http://prometheus.monitoring.svc.cluster.local:9090"
+  database:
+    user: sentinelops
+    name: sentinelops
+    password: "" # Set via --set or secrets file
+    url: "" # Generated or set via secret
+
+# PayFlow API configuration
+payflow:
+  replicaCount: 1
+  image:
+    repository: sentinel-pay-api
+    tag: local
+    pullPolicy: IfNotPresent
+  service:
+    type: NodePort
+    port: 8000
+    nodePort: 30081
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+  database:
+    user: payflow
+    name: payflow
+    password: "" # Set via --set or secrets file
+    url: "" # Generated or set via secret
+
+# PostgreSQL Database configurations
+databases:
+  image: postgres:16-alpine
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+# Authentication secrets (must be provided at runtime)
+auth:
+  jwtSecret: ""
+  passwordHash: ""
+  alertToken: ""

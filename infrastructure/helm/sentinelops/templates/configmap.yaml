@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinelops-config
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sentinelops.labels" . | nindent 4 }}
+    app.kubernetes.io/name: sentinelops-api
+data:
+  DASHBOARD_ORIGINS: {{ .Values.sentinelops.dashboardOrigins | quote }}
+  SENTINELOPS_OPERATOR: {{ .Values.sentinelops.operator | quote }}
+  PROMETHEUS_URL: {{ .Values.sentinelops.prometheusUrl | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payflow-config
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sentinelops.labels" . | nindent 4 }}
+    app.kubernetes.io/name: payflow-api
+data:
+  DASHBOARD_ORIGINS: {{ .Values.sentinelops.dashboardOrigins | quote }}
+  SENTINELOPS_OPERATOR: {{ .Values.sentinelops.operator | quote }}

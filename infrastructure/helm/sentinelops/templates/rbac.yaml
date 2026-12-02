@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sentinelops-api-sa
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sentinelops.labels" . | nindent 4 }}
+    app.kubernetes.io/name: sentinelops-api
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: payflow-api-sa
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sentinelops.labels" . | nindent 4 }}
+    app.kubernetes.io/name: payflow-api
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sentinelops-workload-role
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sentinelops.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sentinelops-api-binding
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sentinelops.labels" . | nindent 4 }}
+subjects:
+  - kind: ServiceAccount
+    name: sentinelops-api-sa
+    namespace: {{ .Values.namespace }}
+roleRef:
+  kind: Role
+  name: sentinelops-workload-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: payflow-api-binding
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "sentinelops.labels" . | nindent 4 }}
+subjects:
+  - kind: ServiceAccount
+    name: payflow-api-sa
+    namespace: {{ .Values.namespace }}
+roleRef:
+  kind: Role
+  name: sentinelops-workload-role
+  apiGroup: rbac.authorization.k8s.io
