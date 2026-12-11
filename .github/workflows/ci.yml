@@ -33,6 +33,9 @@ jobs:
       - run: pip install ./shared -r "$SERVICE/requirements-dev.txt"
         env:
           SERVICE: ${{ matrix.service }}
+      - run: pip install pip-audit && pip-audit -r "$SERVICE/requirements.txt"
+        env:
+          SERVICE: ${{ matrix.service }}
       - run: python -m coverage run --source=app -m pytest -q && python -m coverage report -m
         working-directory: ${{ matrix.service }}
   persistence:
@@ -67,8 +70,19 @@ jobs:
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint infrastructure/helm/sentinelops
+      - run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz -C /usr/local/bin kubeconform
+      - run: helm template sentinelops infrastructure/helm/sentinelops | kubeconform -strict -summary
+      - run: kubectl kustomize infrastructure/kubernetes | kubeconform -strict -summary
   images:
     needs: [backend, persistence, dashboard]
     runs-on: ubuntu-latest
