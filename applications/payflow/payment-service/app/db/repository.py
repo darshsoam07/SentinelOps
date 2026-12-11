@@ -1,6 +1,8 @@
 from sqlalchemy import select
-from .models import PaymentRow
+
 from app.schemas.payments import Payment
+
+from .models import PaymentRow
 
 
 class PaymentRepository:

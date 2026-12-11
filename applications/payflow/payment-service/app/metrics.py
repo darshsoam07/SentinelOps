@@ -5,7 +5,6 @@ Success: HTTP 201. Server failure: HTTP 500 or 503.
 Reads (GET /payments, GET /payments/{id}) are excluded.
 """
 
-import time
 from dataclasses import dataclass, field
 
 

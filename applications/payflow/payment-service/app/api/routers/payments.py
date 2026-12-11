@@ -1,8 +1,9 @@
 import time
 from itertools import islice
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from app.api.dependencies import current_user
+
 from app.db.database import get_db
 from app.db.repository import PaymentRepository
 from app.metrics import PaymentMetrics

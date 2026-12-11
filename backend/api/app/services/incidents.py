@@ -1,6 +1,8 @@
 from datetime import UTC, datetime
 from uuid import uuid4
+
 from fastapi import HTTPException
+
 from app.schemas.incidents import Audit, Decision, Event, Incident
 from app.seed import seed, stamp
 

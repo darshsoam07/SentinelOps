@@ -1,11 +1,12 @@
 from time import perf_counter
+
 from fastapi import HTTPException, Response
 from prometheus_client import (
+    CONTENT_TYPE_LATEST,
     CollectorRegistry,
     Counter,
     Histogram,
     generate_latest,
-    CONTENT_TYPE_LATEST,
 )
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
