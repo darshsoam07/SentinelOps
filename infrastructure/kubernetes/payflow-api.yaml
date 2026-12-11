@@ -43,14 +43,58 @@ spec:
         fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        - name: payflow-migrations
+          image: sentinel-pay-api:local
+          imagePullPolicy: IfNotPresent
+          command:
+            - alembic
+            - upgrade
+            - head
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: PAYFLOW_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: payflow-db-secret
+                  key: PAYFLOW_DATABASE_URL
+            - name: SENTINELOPS_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: payflow-auth-secret
+                  key: SENTINELOPS_JWT_SECRET
+            - name: DASHBOARD_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: payflow-config
+                  key: DASHBOARD_ORIGINS
+            - name: SENTINELOPS_OPERATOR
+              valueFrom:
+                configMapKeyRef:
+                  name: payflow-config
+                  key: SENTINELOPS_OPERATOR
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
       containers:
         - name: payflow-api
           image: sentinel-pay-api:local
           imagePullPolicy: IfNotPresent
           command:
-            - sh
-            - -ec
-            - "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+            - uvicorn
+            - app.main:app
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8000"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

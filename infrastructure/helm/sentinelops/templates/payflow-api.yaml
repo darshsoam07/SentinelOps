@@ -38,14 +38,50 @@ spec:
       serviceAccountName: payflow-api-sa
       securityContext:
         {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
+      initContainers:
+        - name: payflow-migrations
+          image: "{{ .Values.payflow.image.repository }}:{{ .Values.payflow.image.tag }}"
+          imagePullPolicy: {{ .Values.payflow.image.pullPolicy }}
+          command:
+            - alembic
+            - upgrade
+            - head
+          securityContext:
+            {{- toYaml .Values.security.containerSecurityContext | nindent 12 }}
+          env:
+            - name: PAYFLOW_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: payflow-db-secret
+                  key: PAYFLOW_DATABASE_URL
+            - name: SENTINELOPS_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: payflow-auth-secret
+                  key: SENTINELOPS_JWT_SECRET
+            - name: DASHBOARD_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: payflow-config
+                  key: DASHBOARD_ORIGINS
+            - name: SENTINELOPS_OPERATOR
+              valueFrom:
+                configMapKeyRef:
+                  name: payflow-config
+                  key: SENTINELOPS_OPERATOR
+          resources:
+            {{- toYaml .Values.payflow.resources | nindent 12 }}
       containers:
         - name: payflow-api
           image: "{{ .Values.payflow.image.repository }}:{{ .Values.payflow.image.tag }}"
           imagePullPolicy: {{ .Values.payflow.image.pullPolicy }}
           command:
-            - sh
-            - -ec
-            - "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+            - uvicorn
+            - app.main:app
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8000"
           securityContext:
             {{- toYaml .Values.security.containerSecurityContext | nindent 12 }}
           env:
