@@ -45,7 +45,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: payflow-migrations
-          image: sentinel-pay-api:local
+          image: sentinel-pay-api
           imagePullPolicy: IfNotPresent
           command:
             - alembic
@@ -86,7 +86,7 @@ spec:
               memory: 256Mi
       containers:
         - name: payflow-api
-          image: sentinel-pay-api:local
+          image: sentinel-pay-api
           imagePullPolicy: IfNotPresent
           command:
             - uvicorn

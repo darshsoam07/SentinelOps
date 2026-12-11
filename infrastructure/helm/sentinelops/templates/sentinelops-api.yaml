@@ -40,7 +40,7 @@ spec:
         {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
       initContainers:
         - name: sentinelops-migrations
-          image: "{{ .Values.sentinelops.image.repository }}:{{ .Values.sentinelops.image.tag }}"
+          image: {{ include "sentinelops.image" .Values.sentinelops.image | quote }}
           imagePullPolicy: {{ .Values.sentinelops.image.pullPolicy }}
           command:
             - alembic
@@ -89,7 +89,7 @@ spec:
             {{- toYaml .Values.sentinelops.resources | nindent 12 }}
       containers:
         - name: sentinelops-api
-          image: "{{ .Values.sentinelops.image.repository }}:{{ .Values.sentinelops.image.tag }}"
+          image: {{ include "sentinelops.image" .Values.sentinelops.image | quote }}
           imagePullPolicy: {{ .Values.sentinelops.image.pullPolicy }}
           command:
             - uvicorn

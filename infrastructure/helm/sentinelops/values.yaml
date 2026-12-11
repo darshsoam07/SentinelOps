@@ -23,6 +23,7 @@ security:
 sentinelops:
   replicaCount: 1
   image:
+    registry: ""
     repository: sentinel-ops-api
     tag: local
     pullPolicy: IfNotPresent
@@ -50,6 +51,7 @@ sentinelops:
 payflow:
   replicaCount: 1
   image:
+    registry: ""
     repository: sentinel-pay-api
     tag: local
     pullPolicy: IfNotPresent

@@ -40,7 +40,7 @@ spec:
         {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
       initContainers:
         - name: payflow-migrations
-          image: "{{ .Values.payflow.image.repository }}:{{ .Values.payflow.image.tag }}"
+          image: {{ include "sentinelops.image" .Values.payflow.image | quote }}
           imagePullPolicy: {{ .Values.payflow.image.pullPolicy }}
           command:
             - alembic
@@ -73,7 +73,7 @@ spec:
             {{- toYaml .Values.payflow.resources | nindent 12 }}
       containers:
         - name: payflow-api
-          image: "{{ .Values.payflow.image.repository }}:{{ .Values.payflow.image.tag }}"
+          image: {{ include "sentinelops.image" .Values.payflow.image | quote }}
           imagePullPolicy: {{ .Values.payflow.image.pullPolicy }}
           command:
             - uvicorn

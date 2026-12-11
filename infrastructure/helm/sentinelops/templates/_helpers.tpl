@@ -25,3 +25,14 @@ helm.sh/chart: {{ include "sentinelops.name" . }}-{{ .Chart.Version | replace "+
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 app.kubernetes.io/part-of: sentinelops
 {{- end }}
+
+{{/*
+Render container image reference with optional registry
+*/}}
+{{- define "sentinelops.image" -}}
+{{- if .registry -}}
+{{- printf "%s/%s:%s" .registry .repository .tag -}}
+{{- else -}}
+{{- printf "%s:%s" .repository .tag -}}
+{{- end -}}
+{{- end }}

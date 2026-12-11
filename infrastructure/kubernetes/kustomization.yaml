@@ -11,3 +11,11 @@ resources:
   - payflow-api.yaml
   - sentinelops-db.yaml
   - sentinelops-api.yaml
+
+images:
+  - name: sentinel-ops-api
+    newName: sentinel-ops-api
+    newTag: local
+  - name: sentinel-pay-api
+    newName: sentinel-pay-api
+    newTag: local
