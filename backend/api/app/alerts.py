@@ -25,13 +25,13 @@ Health window criteria:
 """
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
 
-class EpisodeStatus(str, Enum):
+class EpisodeStatus(StrEnum):
     ACTIVE = "active"
     RESOLVING = "resolving"
     VERIFIED = "verified"

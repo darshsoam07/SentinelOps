@@ -73,8 +73,7 @@ def evaluate_alert_rules(metrics: PaymentMetrics) -> dict[str, bool]:
         return {"PayFlowPaymentErrors": False, "PayFlowPaymentLatency": False}
 
     errors_fire = metrics.failures > 0
-    # Approximate p95: if any observation > 0.5s in 30s window
-    slow_count = sum(c for bound, c in metrics.latency.buckets.items() if bound > 0.5 and c > 0)
+    # Approximate p95: if average duration > 0.5s in 30s window
     latency_fire = (
         (metrics.latency.total / metrics.latency.count > 0.5) if metrics.latency.count else False
     )

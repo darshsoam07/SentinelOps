@@ -52,8 +52,8 @@ def instrument(app, engine):
                 else:
                     with engine.connect() as connection:
                         connection.execute(text("SELECT 1"))
-            except (SQLAlchemyError, OSError, TimeoutError):
-                raise HTTPException(503, "Database unavailable")
+            except (SQLAlchemyError, OSError, TimeoutError) as exc:
+                raise HTTPException(503, "Database unavailable") from exc
         return {
             "status": "ready",
             "storage": "postgresql" if engine is not None else "memory",

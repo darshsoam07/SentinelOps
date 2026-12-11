@@ -4,14 +4,14 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies import current_user
+from app.db.database import engine
+from app.db.repository import DatabaseIncidents
 from app.schemas.incidents import Audit, Decision, Event, EvidenceSnapshot, Incident, Summary
 from app.seed import LATENCY_MS, METRICS, TIMES
 from app.services.incidents import IncidentStore
 from app.services.telemetry import readings
 
 router = APIRouter()
-from app.db.database import engine
-from app.db.repository import DatabaseIncidents
 
 store = DatabaseIncidents(engine) if engine is not None else IncidentStore()
 

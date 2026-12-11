@@ -153,6 +153,6 @@ async def get_episode(episode_id: str) -> dict:
 async def verify_episode(episode_id: str, evidence: EvidenceSnapshot) -> dict:
     try:
         ep = lifecycle.verify_recovery(episode_id, evidence)
-    except KeyError:
-        raise HTTPException(404, "Unknown episode")
+    except KeyError as exc:
+        raise HTTPException(404, "Unknown episode") from exc
     return ep.model_dump()

@@ -120,7 +120,6 @@ def main():
     pay_url = f"http://127.0.0.1:{pay_port}"
     prom_url = f"http://127.0.0.1:{prom_port}"
 
-    test_failed = False
     episode_info = {}
 
     print(f"Project: {project}")
@@ -369,7 +368,6 @@ def main():
             )
 
     except Exception as e:
-        test_failed = True
         print(f"\n[FAILURE] Acceptance test failed: {e}")
         # Capture sanitized diagnostics on failure
         print("\n--- Diagnostic Container Logs ---")
