@@ -5,7 +5,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 ARG SERVICE_PATH
 WORKDIR /srv
 COPY shared /tmp/shared
-COPY ${SERVICE_PATH}/requirements.txt ${SERVICE_PATH}/constraints.txt ./
+COPY constraints-runtime.txt ./
+COPY ${SERVICE_PATH}/requirements.txt ./requirements.in
+RUN sed 's|^-c .*constraints-runtime\.txt|-c constraints-runtime.txt|' requirements.in > requirements.txt
 RUN pip install --no-cache-dir /tmp/shared -r requirements.txt
 RUN pip uninstall -y wheel setuptools pip && rm -rf /usr/local/lib/python3.12/ensurepip
 COPY ${SERVICE_PATH}/app app

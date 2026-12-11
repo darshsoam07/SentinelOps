@@ -19,7 +19,7 @@ jobs:
           cache: pip
           cache-dependency-path: |
             **/requirements*.txt
-            **/constraints.txt
+            constraints-*.txt
       - run: pip install ./shared -r "$SERVICE/requirements-dev.txt"
         env:
           SERVICE: ${{ matrix.service }}

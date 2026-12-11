@@ -1,4 +1,4 @@
--c constraints.txt
+-c ../../../constraints-runtime.txt
 fastapi>=0.120,<1
 uvicorn>=0.38,<1
 
