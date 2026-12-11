@@ -1,6 +1,7 @@
 services:
   ops-db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: sentinelops
       POSTGRES_DB: sentinelops
@@ -27,9 +28,17 @@ services:
     command: ["sh", "-ec", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     secrets: [alert_token]
     depends_on: { ops-db: { condition: service_healthy } }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
     ports: ["127.0.0.1:${OPS_PORT:-8000}:8000"]
   pay-db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: payflow
       POSTGRES_DB: payflow
@@ -52,6 +61,13 @@ services:
       SENTINELOPS_JWT_SECRET: "${SENTINELOPS_JWT_SECRET:?configure authentication}"
     command: ["sh", "-ec", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     depends_on: { pay-db: { condition: service_healthy } }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
     ports: ["127.0.0.1:${PAY_PORT:-8001}:8000"]
   dashboard:
     build:
@@ -60,27 +76,33 @@ services:
       args:
         VITE_SENTINELOPS_API_URL: http://localhost:8000
         VITE_PAYFLOW_API_URL: http://localhost:8001
+    restart: unless-stopped
     ports: ["127.0.0.1:${DASHBOARD_PORT:-8080}:8080"]
   prometheus:
     image: prom/prometheus:v3.5.0
+    restart: unless-stopped
     ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
     volumes:
       - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infrastructure/monitoring/payflow.yml:/etc/prometheus/payflow.yml:ro
+      - prometheus-data:/prometheus
   alertmanager:
     image: prom/alertmanager:v0.28.1
+    restart: unless-stopped
     secrets: [alert_token]
     ports: ["127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"]
     volumes:
       - ./infrastructure/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
   grafana:
     image: grafana/grafana:12.1.1
+    restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASSWORD:?set Grafana password}"
     ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
     volumes:
       - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infrastructure/monitoring/grafana/dashboards:/etc/grafana/sentinel:ro
+      - grafana-data:/var/lib/grafana
 secrets:
   alert_token:
     environment: ALERT_WEBHOOK_TOKEN
@@ -88,3 +110,5 @@ secrets:
 volumes:
   ops-data: {}
   pay-data: {}
+  prometheus-data: {}
+  grafana-data: {}
