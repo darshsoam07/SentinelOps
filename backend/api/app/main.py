@@ -4,20 +4,20 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.dependencies import current_user
+from app.api.routers import incidents
 from app.api.routers.incidents import router
 from app.db.database import engine
 from app.db.repository import DatabaseIncidents
 from app.api.routers.auth import router as auth_router, limiter
 from app.api.routers.alerts import router as alerts_router
-from app import routes
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 
 @asynccontextmanager
 async def lifespan(app):
-    if isinstance(routes.store, DatabaseIncidents):
-        routes.store.seed_once()
+    if isinstance(incidents.store, DatabaseIncidents):
+        incidents.store.seed_once()
     yield
     if engine:
         engine.dispose()

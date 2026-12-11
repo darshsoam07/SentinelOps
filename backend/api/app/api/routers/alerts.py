@@ -8,11 +8,12 @@ from typing import Literal
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from app import routes
-from app.alerts import AlertPayload, EvidenceSnapshot
+from app.alerts import AlertPayload, EvidenceSnapshot, IncidentLifecycle
+from app.api.routers import incidents
 from app.schemas.incidents import Action, Event, Evidence, Incident, Investigation
 
 router = APIRouter()
+lifecycle = IncidentLifecycle()
 
 
 class AlertItem(BaseModel):
@@ -54,7 +55,7 @@ async def internal_alerts(
         incident_id = "ALT-" + hashlib.sha256(episode_key.encode()).hexdigest()[:24]
 
         # Register with lifecycle state machine
-        routes.lifecycle.receive_alert(
+        lifecycle.receive_alert(
             AlertPayload(
                 status=alert.status,
                 alertname=alertname,
@@ -68,7 +69,7 @@ async def internal_alerts(
 
         if alert.status == "firing":
             try:
-                incident = routes.store.get(incident_id)
+                incident = incidents.store.get(incident_id)
             except HTTPException:
                 incident = None
 
@@ -111,20 +112,16 @@ async def internal_alerts(
                     ],
                 )
             incident.status = "Investigating"
-            routes.store.save(incident)
-            from app.api.routers import incidents
             incidents.store.save(incident)
 
         elif alert.status == "resolved":
             try:
-                incident = routes.store.get(incident_id)
+                incident = incidents.store.get(incident_id)
                 incident.resolved_at = alert.endsAt or now
                 incident.status = "Resolved"
                 incident.timeline.append(
                     Event(time=now, kind="Resolution", title="Alertmanager reported resolution")
                 )
-                routes.store.save(incident)
-                from app.api.routers import incidents
                 incidents.store.save(incident)
             except HTTPException:
                 pass
@@ -134,18 +131,18 @@ async def internal_alerts(
 
 @router.post("/alerts/receive")
 async def receive_alert(payload: AlertPayload) -> dict:
-    episode = routes.lifecycle.receive_alert(payload)
+    episode = lifecycle.receive_alert(payload)
     return {"episode_id": episode.id, "status": episode.status.value}
 
 
 @router.get("/episodes")
 async def list_episodes() -> list:
-    return [ep.model_dump() for ep in routes.lifecycle.list_episodes()]
+    return [ep.model_dump() for ep in lifecycle.list_episodes()]
 
 
 @router.get("/episodes/{episode_id}")
 async def get_episode(episode_id: str) -> dict:
-    ep = routes.lifecycle.get_episode(episode_id)
+    ep = lifecycle.get_episode(episode_id)
     if ep is None:
         raise HTTPException(404, "Unknown episode")
     return ep.model_dump()
@@ -154,7 +151,7 @@ async def get_episode(episode_id: str) -> dict:
 @router.post("/episodes/{episode_id}/verify")
 async def verify_episode(episode_id: str, evidence: EvidenceSnapshot) -> dict:
     try:
-        ep = routes.lifecycle.verify_recovery(episode_id, evidence)
+        ep = lifecycle.verify_recovery(episode_id, evidence)
     except KeyError:
         raise HTTPException(404, "Unknown episode")
     return ep.model_dump()

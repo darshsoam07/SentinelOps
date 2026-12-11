@@ -2,7 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from app import routes
+from app.api.routers import alerts, incidents
 from app.main import app
 from app.services.incidents import IncidentStore
 from app.alerts import IncidentLifecycle
@@ -10,8 +10,8 @@ from app.alerts import IncidentLifecycle
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(routes, "store", IncidentStore())
-    monkeypatch.setattr(routes, "lifecycle", IncidentLifecycle())
+    monkeypatch.setattr(incidents, "store", IncidentStore())
+    monkeypatch.setattr(alerts, "lifecycle", IncidentLifecycle())
     from app.api.dependencies import current_user
     app.dependency_overrides[current_user] = lambda: "test-operator"
     with TestClient(app) as c:

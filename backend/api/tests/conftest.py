@@ -10,8 +10,6 @@ from app.api.dependencies import current_user
 def client(monkeypatch):
     new_store = IncidentStore()
     monkeypatch.setattr(routes, "store", new_store)
-    from app import routes as root_routes
-    monkeypatch.setattr(root_routes, "store", new_store)
     app.dependency_overrides[current_user] = lambda: "test-operator"
     with TestClient(app) as client:
         yield client
