@@ -3,12 +3,12 @@ WORKDIR /app
 COPY dashboard/package*.json ./
 RUN npm ci
 COPY dashboard/ .
-ARG VITE_SENTINELOPS_API_URL
-ARG VITE_PAYFLOW_API_URL
 RUN npm run build
 FROM nginxinc/nginx-unprivileged:stable-alpine
 USER root
 RUN apk upgrade --no-cache
+COPY infrastructure/docker/40-env.sh /docker-entrypoint.d/40-env.sh
+RUN chmod +x /docker-entrypoint.d/40-env.sh
 USER 101
 COPY infrastructure/docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html

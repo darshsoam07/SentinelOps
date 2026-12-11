@@ -6,8 +6,23 @@ import type {
   Payment,
   Summary,
 } from "../types";
-const ops = import.meta.env.VITE_SENTINELOPS_API_URL || "http://localhost:8000";
-const pay = import.meta.env.VITE_PAYFLOW_API_URL || "http://localhost:8001";
+declare global {
+  interface Window {
+    __ENV__?: {
+      SENTINELOPS_API_URL?: string;
+      PAYFLOW_API_URL?: string;
+    };
+  }
+}
+const runtimeEnv = typeof window !== "undefined" ? window.__ENV__ : undefined;
+const ops =
+  runtimeEnv?.SENTINELOPS_API_URL ||
+  import.meta.env.VITE_SENTINELOPS_API_URL ||
+  "http://localhost:8000";
+const pay =
+  runtimeEnv?.PAYFLOW_API_URL ||
+  import.meta.env.VITE_PAYFLOW_API_URL ||
+  "http://localhost:8001";
 async function fetchApi(url: string, options: RequestInit) {
   try {
     return await fetch(url, options);
