@@ -211,7 +211,7 @@ def test_out_of_order_resolved_before_firing(lc):
 
 def test_seeded_demo_still_works():
     """The existing seeded incident store must still function."""
-    from app.service import IncidentStore
+    from app.services.incidents import IncidentStore
     store = IncidentStore()
     incident = store.get("SNT-001")
     assert incident.severity == "Critical"

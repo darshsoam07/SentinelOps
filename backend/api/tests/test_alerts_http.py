@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from app import routes
 from app.main import app
-from app.service import IncidentStore
+from app.services.incidents import IncidentStore
 from app.alerts import IncidentLifecycle
 
 
