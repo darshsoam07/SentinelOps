@@ -69,3 +69,22 @@ def test_receipt_metrics_use_route_template(client):
     assert 'route="/payments/{id}"' in metrics
     assert unknown not in metrics
     assert "http_request_duration_seconds_bucket" in metrics
+
+
+def test_ready(client):
+    res = client.get("/ready")
+    assert res.status_code == 200
+    assert res.json() == {"status": "ready", "storage": "memory"}
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from sentinelops_common.observability import instrument
+
+    class FailingEngine:
+        def connect(self):
+            raise OSError("db down")
+
+    probe_app = FastAPI()
+    instrument(probe_app, FailingEngine())
+    with TestClient(probe_app) as probe_client:
+        assert probe_client.get("/ready").status_code == 503

@@ -54,3 +54,22 @@ def test_audit_limit_and_note(client):
     assert len(audit) == 1
     assert audit[0]["note"] == "Reviewed"
     assert client.get("/audit-logs?limit=0").status_code == 422
+
+
+def test_ready(client):
+    res = client.get("/ready")
+    assert res.status_code == 200
+    assert res.json() == {"status": "ready", "storage": "memory"}
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from sentinelops_common.observability import instrument
+
+    class FailingEngine:
+        def connect(self):
+            raise OSError("db down")
+
+    probe_app = FastAPI()
+    instrument(probe_app, FailingEngine())
+    with TestClient(probe_app) as probe_client:
+        assert probe_client.get("/ready").status_code == 503

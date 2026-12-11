@@ -9,6 +9,7 @@ from prometheus_client import (
 )
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 
 def instrument(app, engine):
@@ -44,8 +45,12 @@ def instrument(app, engine):
     async def ready():
         if engine is not None:
             try:
-                async with engine.connect() as connection:
-                    await connection.execute(text("SELECT 1"))
+                if isinstance(engine, AsyncEngine):
+                    async with engine.connect() as connection:
+                        await connection.execute(text("SELECT 1"))
+                else:
+                    with engine.connect() as connection:
+                        connection.execute(text("SELECT 1"))
             except (SQLAlchemyError, OSError, TimeoutError):
                 raise HTTPException(503, "Database unavailable")
         return {
