@@ -40,9 +40,8 @@ async def internal_alerts(
     if path and Path(path).exists():
         expected = Path(path).read_text().strip()
         if expected and not (
-            authorization and secrets.compare_digest(
-                authorization.encode(), ("Bearer " + expected).encode()
-            )
+            authorization
+            and secrets.compare_digest(authorization.encode(), ("Bearer " + expected).encode())
         ):
             raise HTTPException(401, "Invalid webhook credential")
 
@@ -76,7 +75,9 @@ async def internal_alerts(
             if incident is None:
                 incident = Incident(
                     id=incident_id,
-                    title="PayFlow payment errors" if alertname == "PayFlowPaymentErrors" else "PayFlow payment latency",
+                    title="PayFlow payment errors"
+                    if alertname == "PayFlowPaymentErrors"
+                    else "PayFlow payment latency",
                     service="PayFlow",
                     severity="Critical",
                     status="Investigating",

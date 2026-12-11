@@ -48,9 +48,7 @@ async def submit_payment(
 
 
 @router.get("/payments")
-async def payments(
-    limit: int = Query(50, ge=1, le=100), session=Depends(get_db)
-) -> list[Payment]:
+async def payments(limit: int = Query(50, ge=1, le=100), session=Depends(get_db)) -> list[Payment]:
     return (
         await PaymentRepository(session).recent(limit)
         if session
@@ -60,9 +58,7 @@ async def payments(
 
 @router.get("/payments/{id}")
 async def lookup(id: UUID, session=Depends(get_db)) -> Payment:
-    payment = (
-        await PaymentRepository(session).get(id) if session else store.records.get(id)
-    )
+    payment = await PaymentRepository(session).get(id) if session else store.records.get(id)
     if payment is None:
         raise HTTPException(404, "Unknown payment")
     return payment

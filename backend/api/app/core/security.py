@@ -1,7 +1,8 @@
 from datetime import UTC, datetime, timedelta
+
 import jwt
-from sentinelops_common.security import signing_key
-from sentinelops_common.security import verify
+from sentinelops_common.security import signing_key, verify
+
 from .config import settings
 
 

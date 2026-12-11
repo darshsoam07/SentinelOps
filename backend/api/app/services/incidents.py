@@ -46,9 +46,7 @@ class IncidentStore:
     async def detail(self, id):
         return self.get(id)
 
-    async def decide(
-        self, id: str, request: Decision, approved: bool, actor: str
-    ) -> Incident:
+    async def decide(self, id: str, request: Decision, approved: bool, actor: str) -> Incident:
         incident = self.get(id)
         self.audit.insert(0, incident_decision(incident, request, approved, actor))
         return incident
@@ -57,9 +55,7 @@ class IncidentStore:
         self.incidents[incident.id] = incident
 
 
-def incident_decision(
-    incident: Incident, request: Decision, approved: bool, actor: str
-) -> Audit:
+def incident_decision(incident: Incident, request: Decision, approved: bool, actor: str) -> Audit:
     action = next((a for a in incident.actions if a.id == request.action_id), None)
     if action is None:
         raise HTTPException(404, "Unknown action for incident")

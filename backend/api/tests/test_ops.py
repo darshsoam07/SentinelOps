@@ -14,9 +14,7 @@ def test_reads(client):
     assert summary["active"] == 1 and len(summary["metrics"]) == 7
 
 
-@pytest.mark.parametrize(
-    "decision,status", [("approve", "Approved"), ("reject", "Rejected")]
-)
+@pytest.mark.parametrize("decision,status", [("approve", "Approved"), ("reject", "Rejected")])
 def test_decision(client, decision, status):
     request = {"action_id": "ACT-001", "note": "Reviewed evidence"}
     response = client.post(path + "/" + decision, json=request)
@@ -31,18 +29,12 @@ def test_decision(client, decision, status):
 
 
 def test_policy(client):
-    assert (
-        client.post(path + "/approve", json={"action_id": "wrong"}).status_code == 404
-    )
+    assert client.post(path + "/approve", json={"action_id": "wrong"}).status_code == 404
     incident = routes.store.get("SNT-001")
     incident.actions[0].operation = "unknown"
-    assert (
-        client.post(path + "/approve", json={"action_id": "ACT-001"}).status_code == 403
-    )
+    assert client.post(path + "/approve", json={"action_id": "ACT-001"}).status_code == 403
     incident.status = "Resolved"
-    assert (
-        client.post(path + "/reject", json={"action_id": "ACT-002"}).status_code == 409
-    )
+    assert client.post(path + "/reject", json={"action_id": "ACT-002"}).status_code == 409
 
 
 def test_audit_limit_and_note(client):

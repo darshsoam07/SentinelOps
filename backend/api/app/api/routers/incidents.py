@@ -51,9 +51,7 @@ async def reject(
 
 
 @router.get("/audit-logs")
-async def audit(
-    limit: int = Query(50, ge=1, le=100), repo=Depends(repository)
-) -> list[Audit]:
+async def audit(limit: int = Query(50, ge=1, le=100), repo=Depends(repository)) -> list[Audit]:
     return await repo.list_audit(limit)
 
 
@@ -62,7 +60,12 @@ async def summary(repo=Depends(repository)) -> Summary:
     counts = await repo.status_counts()
     resolved = counts.get("Resolved", 0)
     if url := os.getenv("PROMETHEUS_URL"):
-        return Summary(source="Prometheus", active=sum(counts.values()) - resolved, resolved=resolved, **await readings(url))
+        return Summary(
+            source="Prometheus",
+            active=sum(counts.values()) - resolved,
+            resolved=resolved,
+            **await readings(url),
+        )
     return Summary(
         source="Seeded scenario",
         active=sum(counts.values()) - resolved,

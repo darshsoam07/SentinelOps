@@ -14,17 +14,12 @@ class PaymentStore:
         self.error_attempts = 0
 
     def change(self, change: FaultChange) -> Faults:
-        if (
-            change.fault == "high_error_rate"
-            and change.enabled != self.faults.high_error_rate
-        ):
+        if change.fault == "high_error_rate" and change.enabled != self.faults.high_error_rate:
             self.error_attempts = 0
         setattr(self.faults, change.fault, change.enabled)
         return self.faults
 
-    async def create(
-        self, request: PaymentInput, repository=None
-    ) -> tuple[Payment, int]:
+    async def create(self, request: PaymentInput, repository=None) -> tuple[Payment, int]:
         faults = self.faults.model_copy()
         reason, code = None, 201
         if faults.database_unavailable:

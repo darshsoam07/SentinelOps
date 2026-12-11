@@ -12,14 +12,12 @@ Proves:
   7. SentinelOps API restart preserves the episode identity, verified state, evidence, and timestamps.
 """
 
-import json
 import os
 import secrets
 import socket
 import subprocess
 import sys
 import time
-from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -77,12 +75,18 @@ def main():
     operator_pass = secrets.token_hex(12)
 
     from pwdlib import PasswordHash
+
     hasher = PasswordHash.recommended()
     operator_hash = hasher.hash(operator_pass)
 
     secrets_to_mask = [
-        ops_db_pass, pay_db_pass, grafana_pass, alert_token,
-        jwt_secret, operator_pass, operator_hash,
+        ops_db_pass,
+        pay_db_pass,
+        grafana_pass,
+        alert_token,
+        jwt_secret,
+        operator_pass,
+        operator_hash,
     ]
 
     # Assign disposable ports
@@ -151,14 +155,27 @@ def main():
             )
             print("APIs healthy. Waiting for Prometheus scrape targets...")
             poll_until(
-                lambda: all(
-                    t.get("health") == "up"
-                    for t in http.get(f"{prom_url}/api/v1/targets").json().get("data", {}).get("activeTargets", [])
-                    if t.get("labels", {}).get("job") in ("ops", "payflow")
-                ) and len([
-                    t for t in http.get(f"{prom_url}/api/v1/targets").json().get("data", {}).get("activeTargets", [])
-                    if t.get("labels", {}).get("job") in ("ops", "payflow")
-                ]) >= 2,
+                lambda: (
+                    all(
+                        t.get("health") == "up"
+                        for t in http.get(f"{prom_url}/api/v1/targets")
+                        .json()
+                        .get("data", {})
+                        .get("activeTargets", [])
+                        if t.get("labels", {}).get("job") in ("ops", "payflow")
+                    )
+                    and len(
+                        [
+                            t
+                            for t in http.get(f"{prom_url}/api/v1/targets")
+                            .json()
+                            .get("data", {})
+                            .get("activeTargets", [])
+                            if t.get("labels", {}).get("job") in ("ops", "payflow")
+                        ]
+                    )
+                    >= 2
+                ),
                 "Prometheus scrape targets up",
                 timeout_s=60,
             )
@@ -217,7 +234,8 @@ def main():
                 # Check Ops API for newly created incident from webhook
                 current = http.get(f"{ops_url}/incidents", headers=auth_headers).json()
                 new_matching = [
-                    i for i in current
+                    i
+                    for i in current
                     if i["id"] not in before_ids and "PayFlow" in i.get("title", "")
                 ]
                 if new_matching:
@@ -229,8 +247,11 @@ def main():
                 # If webhook timing was delayed, check again
                 matching_episode = poll_until(
                     lambda: next(
-                        (i for i in http.get(f"{ops_url}/incidents", headers=auth_headers).json()
-                         if i["id"] not in before_ids and "PayFlow" in i.get("title", "")),
+                        (
+                            i
+                            for i in http.get(f"{ops_url}/incidents", headers=auth_headers).json()
+                            if i["id"] not in before_ids and "PayFlow" in i.get("title", "")
+                        ),
                         None,
                     ),
                     "Incident created from alert webhook",
@@ -261,7 +282,9 @@ def main():
             # Wait for Alertmanager resolution webhook
             cleared_episode = poll_until(
                 lambda: (
-                    lambda ep: ep if ep.get("status") == "Resolved" or ep.get("resolved_at") else None
+                    lambda ep: (
+                        ep if ep.get("status") == "Resolved" or ep.get("resolved_at") else None
+                    )
                 )(http.get(f"{ops_url}/incidents/{ep_id}", headers=auth_headers).json()),
                 "Alert resolution webhook delivery",
                 timeout_s=60,
@@ -332,12 +355,18 @@ def main():
             persisted_ep = http.get(f"{ops_url}/incidents/{ep_id}", headers=auth_headers).json()
             assert persisted_ep["id"] == ep_id, "Episode ID mismatch after restart!"
             assert persisted_ep["status"] == "Resolved", "Episode status mismatch after restart!"
-            assert persisted_ep["verified_restored_at"] == verified_at, "verified_restored_at lost after restart!"
+            assert persisted_ep["verified_restored_at"] == verified_at, (
+                "verified_restored_at lost after restart!"
+            )
             assert persisted_ep["resolved_at"] == resolved_at, "resolved_at lost after restart!"
             assert persisted_ep["detected_at"] == detected_at, "detected_at lost after restart!"
-            assert persisted_ep["evidence_source"] == "prometheus", "evidence_source lost after restart!"
+            assert persisted_ep["evidence_source"] == "prometheus", (
+                "evidence_source lost after restart!"
+            )
 
-            print("Persistence verification PASSED: Episode identity, verified state, evidence, and timestamps survived restart.")
+            print(
+                "Persistence verification PASSED: Episode identity, verified state, evidence, and timestamps survived restart."
+            )
 
     except Exception as e:
         test_failed = True

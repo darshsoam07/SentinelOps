@@ -70,9 +70,7 @@ def seed() -> Incident:
             hypothesis="Inefficient queries introduced in v1.8 increased CPU use and exhausted database connections.",
             confidence="Moderate (qualitative seeded estimate)",
             alternatives=["Traffic burst", "Database connection leak"],
-            missing=[
-                "Query plans and pre-deployment connection counts are unavailable."
-            ],
+            missing=["Query plans and pre-deployment connection counts are unavailable."],
             evidence=[Evidence(kind=k, detail=d, reference=r) for k, d, r in evidence],
             next_steps=[
                 "Compare query plans across versions.",

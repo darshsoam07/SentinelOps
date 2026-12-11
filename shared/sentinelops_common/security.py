@@ -22,6 +22,4 @@ def verify(token: str, secret, operator: str) -> str:
             raise jwt.InvalidTokenError()
         return claims["sub"]
     except jwt.InvalidTokenError:
-        raise HTTPException(
-            401, "Invalid or expired token", headers={"WWW-Authenticate": "Bearer"}
-        )
+        raise HTTPException(401, "Invalid or expired token", headers={"WWW-Authenticate": "Bearer"})

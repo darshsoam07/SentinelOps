@@ -1,9 +1,9 @@
 import pytest
-from fastapi.testclient import TestClient
+from app.api.dependencies import current_user
 from app.api.routers import payments as routes
 from app.main import app
 from app.services.payments import PaymentStore
-from app.api.dependencies import current_user
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

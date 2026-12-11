@@ -14,9 +14,9 @@ class _Histogram:
 
     count: int = 0
     total: float = 0.0
-    buckets: dict[float, int] = field(default_factory=lambda: {
-        0.1: 0, 0.25: 0, 0.5: 0, 1.0: 0, 2.5: 0, 5.0: 0, 10.0: 0
-    })
+    buckets: dict[float, int] = field(
+        default_factory=lambda: {0.1: 0, 0.25: 0, 0.5: 0, 1.0: 0, 2.5: 0, 5.0: 0, 10.0: 0}
+    )
 
     def observe(self, value: float) -> None:
         self.count += 1

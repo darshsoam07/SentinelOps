@@ -5,11 +5,11 @@ and POST /submit, plus 100 GET reads. Verify the metrics endpoint.
 """
 
 import pytest
-from fastapi.testclient import TestClient
 from app.api.routers import payments as routes
 from app.main import app
-from app.services.payments import PaymentStore
 from app.metrics import PaymentMetrics
+from app.services.payments import PaymentStore
+from fastapi.testclient import TestClient
 
 payload = {"amount": 100, "currency": "USD"}
 
@@ -19,6 +19,7 @@ def client(monkeypatch):
     monkeypatch.setattr(routes, "store", PaymentStore())
     monkeypatch.setattr(routes, "metrics", PaymentMetrics())
     from app.api.dependencies import current_user
+
     app.dependency_overrides[current_user] = lambda: "test-operator"
     with TestClient(app) as c:
         yield c
