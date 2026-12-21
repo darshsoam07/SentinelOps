@@ -1,4 +1,5 @@
 from sentinelops_common.security import verify
+
 from .config import settings
 
 

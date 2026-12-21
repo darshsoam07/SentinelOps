@@ -2,9 +2,10 @@
 
 import getpass
 import os
-from pathlib import Path
 import secrets
 import shlex
+from pathlib import Path
+
 from pwdlib import PasswordHash
 
 path = Path(__file__).resolve().parents[1] / ".env.auth"
@@ -18,8 +19,6 @@ values = {
     "SENTINELOPS_PASSWORD_HASH": PasswordHash.recommended().hash(password),
     "SENTINELOPS_JWT_SECRET": secrets.token_hex(32),
 }
-with os.fdopen(
-    os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w"
-) as output:
+with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as output:
     for name, value in values.items():
         print(f"export {name}={shlex.quote(value)}", file=output)

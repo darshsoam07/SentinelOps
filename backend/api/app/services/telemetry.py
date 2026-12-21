@@ -1,6 +1,7 @@
 import asyncio
 import math
 from datetime import UTC, datetime
+
 import httpx
 from fastapi import HTTPException
 
@@ -42,7 +43,9 @@ async def readings(url):
     metrics = [
         {
             "name": "Request rate",
-            "value": format(rate_val, ".2f") + " /s" if (rate and rate_val > 0) else "Idle (no traffic)",
+            "value": format(rate_val, ".2f") + " /s"
+            if (rate and rate_val > 0)
+            else "Idle (no traffic)",
         },
         {
             "name": "Server error rate",

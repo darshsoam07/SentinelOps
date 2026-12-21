@@ -2,18 +2,18 @@
 
 import os
 import secrets
-import jwt
-from datetime import UTC, datetime, timedelta
 import socket
 import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager, ExitStack
+from contextlib import ExitStack, contextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
 import httpx
+import jwt
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
@@ -39,9 +39,7 @@ def verify_incident_migration(directory, env, url):
             )
         migrate("upgrade", "0002")
         with engine.begin() as connection:
-            query = text(
-                "SELECT status, severity FROM incidents WHERE id='upgrade-fixture'"
-            )
+            query = text("SELECT status, severity FROM incidents WHERE id='upgrade-fixture'")
             assert tuple(connection.execute(query).one()) == ("Open", "Low")
             connection.execute(
                 text("""UPDATE incidents SET record='{"status":"Resolved","severity":"High"}'
@@ -50,14 +48,13 @@ def verify_incident_migration(directory, env, url):
             assert tuple(connection.execute(query).one()) == ("Resolved", "High")
         migrate("downgrade", "0001")
         with engine.begin() as connection:
-            assert set(
-                connection.execute(text("SELECT * FROM incidents LIMIT 0")).keys()
-            ) == {"id", "record"}
+            assert set(connection.execute(text("SELECT * FROM incidents LIMIT 0")).keys()) == {
+                "id",
+                "record",
+            }
             assert (
                 connection.execute(
-                    text(
-                        "DELETE FROM incidents WHERE id='upgrade-fixture' RETURNING record"
-                    )
+                    text("DELETE FROM incidents WHERE id='upgrade-fixture' RETURNING record")
                 ).scalar()["status"]
                 == "Resolved"
             )
@@ -75,9 +72,7 @@ def database(name, directory):
         conn.execute(text(f"CREATE SCHEMA {schema}"))
     try:
         test_url = url.update_query_dict({"options": "-csearch_path=" + schema})
-        env = dict(
-            os.environ, **{variable: test_url.render_as_string(hide_password=False)}
-        )
+        env = dict(os.environ, **{variable: test_url.render_as_string(hide_password=False)})
         if name == "SENTINELOPS":
             verify_incident_migration(directory, env, test_url)
         subprocess.run(
@@ -88,9 +83,7 @@ def database(name, directory):
         )
         env[variable] = url.render_as_string(hide_password=False)
         env["PG_TEST_SCHEMA"] = schema
-        env["PYTHONPATH"] = (
-            str(ROOT / "scripts") + os.pathsep + env.get("PYTHONPATH", "")
-        )
+        env["PYTHONPATH"] = str(ROOT / "scripts") + os.pathsep + env.get("PYTHONPATH", "")
         yield env
     finally:
         with engine.begin() as conn:
@@ -163,8 +156,8 @@ def main():
     with ExitStack() as stack:
         ops_env = stack.enter_context(database("SENTINELOPS", ops))
         pay_env = stack.enter_context(database("PAYFLOW", pay))
-        ops_env["SENTINELOPS_JWT_SECRET"] = pay_env["SENTINELOPS_JWT_SECRET"] = (
-            secrets.token_hex(32)
+        ops_env["SENTINELOPS_JWT_SECRET"] = pay_env["SENTINELOPS_JWT_SECRET"] = secrets.token_hex(
+            32
         )
         with server(pay, pay_env) as client:
             response = client.post("/payments", json={"amount": 501, "currency": "INR"})
@@ -189,9 +182,7 @@ def main():
             assert len(client.get("/audit-logs").json()) == 2
             assert len(client.get("/audit-logs?limit=1").json()) == 1
             assert client.get("/metrics/summary").json()["active"] == 1
-    print(
-        "PASS: migrations, payment restart, concurrent decision, audit and timeline restart"
-    )
+    print("PASS: migrations, payment restart, concurrent decision, audit and timeline restart")
 
 
 if __name__ == "__main__":

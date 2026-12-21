@@ -1,14 +1,16 @@
 from time import perf_counter
+
 from fastapi import HTTPException, Response
 from prometheus_client import (
+    CONTENT_TYPE_LATEST,
     CollectorRegistry,
     Counter,
     Histogram,
     generate_latest,
-    CONTENT_TYPE_LATEST,
 )
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 
 def instrument(app, engine):
@@ -44,10 +46,14 @@ def instrument(app, engine):
     async def ready():
         if engine is not None:
             try:
-                async with engine.connect() as connection:
-                    await connection.execute(text("SELECT 1"))
-            except (SQLAlchemyError, OSError, TimeoutError):
-                raise HTTPException(503, "Database unavailable")
+                if isinstance(engine, AsyncEngine):
+                    async with engine.connect() as connection:
+                        await connection.execute(text("SELECT 1"))
+                else:
+                    with engine.connect() as connection:
+                        connection.execute(text("SELECT 1"))
+            except (SQLAlchemyError, OSError, TimeoutError) as exc:
+                raise HTTPException(503, "Database unavailable") from exc
         return {
             "status": "ready",
             "storage": "postgresql" if engine is not None else "memory",

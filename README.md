@@ -128,7 +128,25 @@ A test payment was submitted and retrieved by ID with all three simulated faults
 
 PostgreSQL is optional for the in-memory demonstration.
 
-## Installation
+## Option A — Docker Compose (Recommended 1-command quickstart)
+
+Create a root `.env` with independent URL-safe `OPS_DB_PASSWORD`, `PAY_DB_PASSWORD`, `ALERT_WEBHOOK_TOKEN` and `GRAFANA_PASSWORD` values (for example, random hex). Run `python scripts/setup-auth.py` if needed. In a private `.env.docker`, copy the three assignments from `.env.auth` without the leading `export ` and single-quote the values to preserve the Argon2 hash. Run:
+
+```sh
+docker compose --env-file .env --env-file .env.docker up --build -d
+```
+
+Or use the Makefile shortcuts (`make up`, `make down`, `make logs`), which automatically pass `--env-file .env --env-file .env.docker` when `.env.docker` exists (falling back to `--env-file .env`).
+
+Open http://localhost:8080. Each API migrates its own database before serving requests. Both APIs expose `/health`, `/ready` and Prometheus counters at `/metrics`. Payments and audit lists return the latest 50 records by default (`?limit=1` through `100`). Login allows ten attempts per minute per client address per API process. Both services currently trust the same HS256 key.
+
+Grafana at http://localhost:3000 provisions the SentinelOps service health dashboard. Prometheus scrapes both APIs every five seconds. The overview reads PayFlow request rate, server error rate and p95 latency from Prometheus. A firing payment-error or high-latency alert creates one incident per fingerprint and firing episode. Local launches without Prometheus use labelled seed data.
+
+The login limiter uses the ASGI client address, per process, per client address. Multiple workers have independent quotas. Configure Uvicorn's forwarded-header trust only for known reverse proxy addresses. The metrics endpoints are unauthenticated. Keep the API listeners on loopback or a private network and exclude /metrics from public reverse-proxy routes.
+
+[Local fault detection trials, clock definition and reproduction commands](docs/detection-trials.md)
+
+## Option B — Manual 3-terminal WSL setup
 
 ### Clone the repository
 
@@ -361,6 +379,10 @@ Playwright starts isolated test services on ports 8100, 8101 and 5174 so that br
 ```text
 SentinelOps/
 │
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
 ├── applications/
 │   └── payflow/
 │       └── payment-service/
@@ -381,12 +403,34 @@ SentinelOps/
 │   └── tests/
 │
 ├── docs/
-│   └── architecture.md
+│   ├── architecture.md
+│   ├── detection-trials.md
+│   └── kubernetes.md
+│
+├── infrastructure/
+│   ├── docker/
+│   ├── helm/
+│   │   └── sentinelops/
+│   ├── kubernetes/
+│   └── monitoring/
+│       ├── grafana/
+│       ├── alertmanager.yml
+│       ├── payflow.yml
+│       └── prometheus.yml
 │
 ├── scripts/
-│   ├── setup-postgres.sh
+│   ├── deployment/
+│   ├── measure-detection.py
+│   ├── persistence_app.py
+│   ├── setup-auth.py
+│   ├── test_compose_acceptance.py
 │   └── test-persistence.py
 │
+├── shared/
+│   └── sentinelops_common/
+│
+├── docker-compose.yml
+├── Makefile
 ├── .gitignore
 ├── LICENSE
 └── README.md
@@ -400,25 +444,36 @@ The current application is a local development and demonstration project.
 - Authentication supports one configured operator.
 - New decisions record the authenticated username. Existing audit records retain their original actor label.
 - Fault switches are process-local.
-- The incident and reliability scenario is seeded.
+- The `SNT-001` incident and baseline reliability scenario is seeded; live PayFlow episodes (`ALT-*`) are created from Alertmanager webhooks.
 - Approved actions are not executed against Kubernetes.
 - Do not use production payment or infrastructure data.
 
+Already implemented locally and in CI:
+
+- Docker Compose packaging for both APIs, dashboard, PostgreSQL databases, Prometheus, Alertmanager and Grafana.
+- `/health`, `/ready` and Prometheus `/metrics` endpoints on both APIs.
+- Prometheus alerting rules, Alertmanager webhook ingestion and provisioned Grafana dashboards.
+- Helm chart and Kustomize Kubernetes manifests under `infrastructure/` (validated in CI with `helm lint` and `kubeconform`).
+- GitHub Actions CI running Ruff lint/format checks, pytest with coverage, PostgreSQL persistence tests, Vitest, Playwright E2E, live Compose acceptance tests, image builds and Trivy scans.
+
 Role-based authorization, managed identity and restricted recovery execution are future milestones.
 
-Investigation uses deterministic fixture data and makes no LLM calls. Live OpenTelemetry ingestion, Prometheus, Grafana, Loki and Tempo integration, automatic incident detection and Kubernetes self-healing are pending. Approval records a decision without executing or verifying infrastructure changes.
+Investigation uses deterministic rules and fixture data and makes no LLM calls. OpenTelemetry tracing/logging ingestion (Loki and Tempo) and automated Kubernetes self-healing execution are pending. Approval records a decision without executing or verifying infrastructure changes.
 
 ## SentinelOps 2.0 roadmap
 
-| Planned milestone | Engineering outcome |
-|---|---|
-| Container packaging | Run the two APIs, dashboard and databases with Docker Compose. |
-| Observability and SLOs | Instrument PayFlow with OpenTelemetry, collect metrics in Prometheus, logs in Loki and traces in Tempo, and display measured reliability and error budgets in Grafana. |
-| Incident correlation | Detect threshold breaches, group related events and calculate the affected services from a dependency map. |
-| Evidence-based RCA | Collect incident-window evidence, retrieve runbooks and optionally use an LLM to synthesize hypotheses. |
-| Kubernetes recovery | Deploy locally with Helm, execute an approved operation through restricted RBAC and verify recovery before resolving an incident. |
-| Chaos engineering and replay | Run bounded experiments, clean up faults and replay the recorded incident timeline. |
-| Delivery and cloud | Validate changes in GitHub Actions, reconcile deployments with Argo CD and provision an AWS environment with Terraform. |
+| Milestone | Status | Engineering outcome |
+|---|---|---|
+| Container packaging | Implemented | Run the two APIs, dashboard, databases and monitoring stack with Docker Compose. |
+| Metrics, alerting and dashboards | Implemented | Expose `/ready` and `/metrics`, scrape with Prometheus, route firing/resolved alerts through Alertmanager and visualize service health in Grafana. |
+| Kubernetes manifests | Implemented | Package local deployment manifests with Helm and Kustomize under `infrastructure/` and validate them in CI. |
+| Continuous integration | Implemented | Validate lint, unit/integration tests, persistence, Playwright E2E, live Compose acceptance, manifests and container images in GitHub Actions. |
+| Logs, traces and SLOs | Planned | Instrument PayFlow with OpenTelemetry, collect logs in Loki and traces in Tempo, and display error budgets in Grafana. |
+| Incident correlation | Planned | Expand multi-signal grouping and calculate affected services from a dependency map. |
+| Evidence-based RCA | Planned | Retrieve runbooks and optionally use an LLM to synthesize hypotheses from incident-window evidence. |
+| Kubernetes recovery execution | Planned | Execute an approved operation through restricted RBAC and verify recovery before resolving an incident. |
+| Chaos engineering and replay | Planned | Run bounded experiments, clean up faults and replay the recorded incident timeline. |
+| Cloud delivery | Planned | Reconcile deployments with Argo CD and provision an AWS environment with Terraform. |
 
 ## Contributing
 
@@ -434,19 +489,3 @@ Before proposing a change:
 ## License
 
 Licensed under the [MIT License](LICENSE).
-
-## Docker Compose
-
-Create a root `.env` with independent URL-safe `OPS_DB_PASSWORD`, `PAY_DB_PASSWORD`, `ALERT_WEBHOOK_TOKEN` and `GRAFANA_PASSWORD` values (for example, random hex). Run `python scripts/setup-auth.py` if needed. In a private `.env.docker`, copy the three assignments from `.env.auth` without the leading `export ` and single-quote the values to preserve the Argon2 hash. Run:
-
-```sh
-docker compose --env-file .env --env-file .env.docker up --build -d
-```
-
-Open http://localhost:8080. Each API migrates its own database before serving requests. Both APIs expose `/health`, `/ready` and Prometheus counters at `/metrics`. Payments and audit lists return the latest 50 records by default (`?limit=1` through `100`). Login allows ten attempts per minute per client address per API process. Both services currently trust the same HS256 key.
-
-Grafana at http://localhost:3000 provisions the SentinelOps service health dashboard. Prometheus scrapes both APIs every five seconds. The overview reads PayFlow request rate, server error rate and p95 latency from Prometheus. A firing payment-error or high-latency alert creates one incident per fingerprint and firing episode. Local launches without Prometheus use labelled seed data.
-
-The login limiter uses the ASGI client address, per process, per client address. Multiple workers have independent quotas. Configure Uvicorn's forwarded-header trust only for known reverse proxy addresses. The metrics endpoints are unauthenticated. Keep the API listeners on loopback or a private network and exclude /metrics from public reverse-proxy routes.
-
-[Local fault detection trials, clock definition and reproduction commands](docs/detection-trials.md)

@@ -5,11 +5,10 @@ Expected: 10 submissions, 2 failures, 10 latency observations, 20% failure rate.
 GET /payments and GET /payments/{id} reads MUST NOT affect submission metrics.
 """
 
-import pytest
 from app.metrics import PaymentMetrics
 
-
 # ── Unit: metrics counters ──────────────────────────────────────────────
+
 
 def test_payment_metrics_workload():
     """Eight successes, two server failures, 100 unrelated reads."""
@@ -42,9 +41,9 @@ def test_zero_traffic():
 def test_latency_buckets():
     """Latency observations land in correct histogram buckets."""
     m = PaymentMetrics()
-    m.record(status_code=201, duration_s=0.05)   # ≤ 0.1
-    m.record(status_code=201, duration_s=0.8)    # ≤ 1.0
-    m.record(status_code=500, duration_s=3.0)    # ≤ 5.0
+    m.record(status_code=201, duration_s=0.05)  # ≤ 0.1
+    m.record(status_code=201, duration_s=0.8)  # ≤ 1.0
+    m.record(status_code=500, duration_s=3.0)  # ≤ 5.0
     snap = m.snapshot()
     assert snap["latency_seconds_buckets"][0.1] == 1
     assert snap["latency_seconds_buckets"][1.0] == 2
@@ -66,6 +65,7 @@ def test_snapshot_shape():
 
 # ── Alert rule semantics: healthy, failing, slow, idle ───────────────────
 
+
 def evaluate_alert_rules(metrics: PaymentMetrics) -> dict[str, bool]:
     """Simulate Prometheus alert evaluation on payment submission metrics."""
     # Idle/zero-traffic: no alerts fire
@@ -73,9 +73,10 @@ def evaluate_alert_rules(metrics: PaymentMetrics) -> dict[str, bool]:
         return {"PayFlowPaymentErrors": False, "PayFlowPaymentLatency": False}
 
     errors_fire = metrics.failures > 0
-    # Approximate p95: if any observation > 0.5s in 30s window
-    slow_count = sum(c for bound, c in metrics.latency.buckets.items() if bound > 0.5 and c > 0)
-    latency_fire = (metrics.latency.total / metrics.latency.count > 0.5) if metrics.latency.count else False
+    # Approximate p95: if average duration > 0.5s in 30s window
+    latency_fire = (
+        (metrics.latency.total / metrics.latency.count > 0.5) if metrics.latency.count else False
+    )
 
     return {
         "PayFlowPaymentErrors": errors_fire,

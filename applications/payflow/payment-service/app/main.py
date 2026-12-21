@@ -1,10 +1,12 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends
+
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sentinelops_common.observability import instrument
-from app.core.config import settings
+
 from app.api.dependencies import current_user
 from app.api.routers.payments import router
+from app.core.config import settings
 from app.db.database import engine
 
 
@@ -26,9 +28,7 @@ app.add_middleware(
 app.include_router(
     router, prefix="/api/v1", tags=["Payments"], dependencies=[Depends(current_user)]
 )
-app.include_router(
-    router, include_in_schema=False, dependencies=[Depends(current_user)]
-)
+app.include_router(router, include_in_schema=False, dependencies=[Depends(current_user)])
 
 
 @app.get("/health")

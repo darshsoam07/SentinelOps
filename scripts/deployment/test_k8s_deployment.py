@@ -13,7 +13,6 @@ import json
 import shutil
 import subprocess
 import sys
-import time
 
 NAMESPACE = "sentinelops"
 
@@ -52,10 +51,16 @@ def main():
     deployments = ["sentinelops-db", "payflow-db", "sentinelops-api", "payflow-api"]
     for dep in deployments:
         print(f"Waiting for deployment '{dep}' to become available (timeout 120s)...")
-        code, out, err = run_cmd([
-            kubectl, "wait", f"--namespace={NAMESPACE}",
-            f"deployment/{dep}", "--for=condition=available", "--timeout=120s"
-        ])
+        code, out, err = run_cmd(
+            [
+                kubectl,
+                "wait",
+                f"--namespace={NAMESPACE}",
+                f"deployment/{dep}",
+                "--for=condition=available",
+                "--timeout=120s",
+            ]
+        )
         if code != 0:
             print(f"ERROR: Deployment '{dep}' not ready:\n{err or out}")
             sys.exit(1)
@@ -63,10 +68,18 @@ def main():
 
     # Inspect Pod security context and probes
     for app in ["sentinelops-api", "payflow-api"]:
-        code, out, err = run_cmd([
-            kubectl, "get", "pods", f"--namespace={NAMESPACE}",
-            "-l", f"app.kubernetes.io/name={app}", "-o", "json"
-        ])
+        code, out, err = run_cmd(
+            [
+                kubectl,
+                "get",
+                "pods",
+                f"--namespace={NAMESPACE}",
+                "-l",
+                f"app.kubernetes.io/name={app}",
+                "-o",
+                "json",
+            ]
+        )
         if code != 0 or not out.strip():
             print(f"ERROR: Could not get pods for {app}")
             sys.exit(1)
@@ -91,11 +104,18 @@ def main():
 
     # Verify /health via exec
     for app in ["sentinelops-api", "payflow-api"]:
-        code, out, err = run_cmd([
-            kubectl, "exec", f"--namespace={NAMESPACE}", f"deployment/{app}", "--",
-            "python3", "-c",
-            "import urllib.request, json; print(json.loads(urllib.request.urlopen('http://localhost:8000/health').read())['status'])"
-        ])
+        code, out, err = run_cmd(
+            [
+                kubectl,
+                "exec",
+                f"--namespace={NAMESPACE}",
+                f"deployment/{app}",
+                "--",
+                "python3",
+                "-c",
+                "import urllib.request, json; print(json.loads(urllib.request.urlopen('http://localhost:8000/health').read())['status'])",
+            ]
+        )
         if code != 0 or out.strip() != "ok":
             print(f"ERROR: /health check failed on {app}: {err or out}")
             sys.exit(1)

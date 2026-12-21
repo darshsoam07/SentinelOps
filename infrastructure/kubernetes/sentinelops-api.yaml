@@ -43,14 +43,74 @@ spec:
         fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
-      containers:
-        - name: sentinelops-api
-          image: sentinel-ops-api:local
+      initContainers:
+        - name: sentinelops-migrations
+          image: sentinel-ops-api
           imagePullPolicy: IfNotPresent
           command:
-            - sh
-            - -ec
-            - "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+            - alembic
+            - upgrade
+            - head
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: SENTINELOPS_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: sentinelops-db-secret
+                  key: SENTINELOPS_DATABASE_URL
+            - name: SENTINELOPS_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: sentinelops-auth-secret
+                  key: SENTINELOPS_JWT_SECRET
+            - name: SENTINELOPS_PASSWORD_HASH
+              valueFrom:
+                secretKeyRef:
+                  name: sentinelops-auth-secret
+                  key: SENTINELOPS_PASSWORD_HASH
+            - name: ALERT_TOKEN_FILE
+              value: /run/secrets/alert_token
+            - name: PROMETHEUS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: sentinelops-config
+                  key: PROMETHEUS_URL
+            - name: DASHBOARD_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: sentinelops-config
+                  key: DASHBOARD_ORIGINS
+            - name: SENTINELOPS_OPERATOR
+              valueFrom:
+                configMapKeyRef:
+                  name: sentinelops-config
+                  key: SENTINELOPS_OPERATOR
+          volumeMounts:
+            - name: alert-token
+              mountPath: /run/secrets
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+      containers:
+        - name: sentinelops-api
+          image: sentinel-ops-api
+          imagePullPolicy: IfNotPresent
+          command:
+            - uvicorn
+            - app.main:app
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8000"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -106,7 +166,7 @@ spec:
             failureThreshold: 3
           readinessProbe:
             httpGet:
-              path: /health
+              path: /ready
               port: http
             initialDelaySeconds: 5
             periodSeconds: 5

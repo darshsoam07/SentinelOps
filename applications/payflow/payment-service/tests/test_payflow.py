@@ -1,5 +1,6 @@
 import time
 from uuid import uuid4
+
 import pytest
 
 payload = {"amount": 500, "currency": "INR"}
@@ -31,9 +32,9 @@ def test_invalid(client, field, value):
 def test_fault(client, fault, expected):
     for enabled in [True, False]:
         assert (
-            client.post(
-                "/simulation/faults", json={"fault": fault, "enabled": enabled}
-            ).json()[fault]
+            client.post("/simulation/faults", json={"fault": fault, "enabled": enabled}).json()[
+                fault
+            ]
             == enabled
         )
         assert client.get("/simulation/faults").json()[fault] == enabled
@@ -49,10 +50,7 @@ def test_fault(client, fault, expected):
 def test_bounded_recent_payments(client):
     for amount in range(1, 5):
         assert (
-            client.post(
-                "/payments", json={"amount": amount, "currency": "USD"}
-            ).status_code
-            == 201
+            client.post("/payments", json={"amount": amount, "currency": "USD"}).status_code == 201
         )
     assert [p["amount"] for p in client.get("/payments?limit=2").json()] == [4, 3]
     assert client.get("/payments?limit=101").status_code == 422
@@ -69,3 +67,22 @@ def test_receipt_metrics_use_route_template(client):
     assert 'route="/payments/{id}"' in metrics
     assert unknown not in metrics
     assert "http_request_duration_seconds_bucket" in metrics
+
+
+def test_ready(client):
+    res = client.get("/ready")
+    assert res.status_code == 200
+    assert res.json() == {"status": "ready", "storage": "memory"}
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from sentinelops_common.observability import instrument
+
+    class FailingEngine:
+        def connect(self):
+            raise OSError("db down")
+
+    probe_app = FastAPI()
+    instrument(probe_app, FailingEngine())
+    with TestClient(probe_app) as probe_client:
+        assert probe_client.get("/ready").status_code == 503

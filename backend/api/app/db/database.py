@@ -1,4 +1,5 @@
 import os
+
 from sqlalchemy import create_engine
 
 url = os.environ.get("SENTINELOPS_DATABASE_URL")

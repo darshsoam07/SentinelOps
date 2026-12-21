@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from pwdlib import PasswordHash
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
 from app.api.dependencies import current_user
 from app.core.config import settings
 from app.core.security import issue_token
 from app.schemas.user import AccessToken, User
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 
 limiter = Limiter(key_func=get_remote_address)
 router = APIRouter()

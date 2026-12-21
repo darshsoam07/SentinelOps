@@ -15,9 +15,10 @@ Covers:
 """
 
 import pytest
-from datetime import UTC, datetime
 from app.alerts import (
-    AlertPayload, EvidenceSnapshot, EpisodeStatus, HealthCriteria,
+    AlertPayload,
+    EpisodeStatus,
+    EvidenceSnapshot,
     IncidentLifecycle,
 )
 
@@ -27,23 +28,28 @@ def lc():
     return IncidentLifecycle()
 
 
-def firing(alertname="PaymentFailureRateHigh", service="PayFlow",
-           fp=None, evidence=None):
+def firing(alertname="PaymentFailureRateHigh", service="PayFlow", fp=None, evidence=None):
     return AlertPayload(
-        status="firing", alertname=alertname, service=service,
-        fingerprint=fp, evidence=evidence,
+        status="firing",
+        alertname=alertname,
+        service=service,
+        fingerprint=fp,
+        evidence=evidence,
     )
 
 
-def resolved(alertname="PaymentFailureRateHigh", service="PayFlow",
-             fp=None, evidence=None):
+def resolved(alertname="PaymentFailureRateHigh", service="PayFlow", fp=None, evidence=None):
     return AlertPayload(
-        status="resolved", alertname=alertname, service=service,
-        fingerprint=fp, evidence=evidence,
+        status="resolved",
+        alertname=alertname,
+        service=service,
+        fingerprint=fp,
+        evidence=evidence,
     )
 
 
 # ── Firing ──────────────────────────────────────────────────────────────
+
 
 def test_firing_creates_episode(lc):
     ep = lc.receive_alert(firing())
@@ -65,7 +71,9 @@ def test_repeated_firing_is_idempotent(lc):
 def test_firing_with_evidence(lc):
     ev = EvidenceSnapshot(
         source="prometheus",
-        submissions_total=100, failures_total=30, failure_rate=0.3,
+        submissions_total=100,
+        failures_total=30,
+        failure_rate=0.3,
     )
     ep = lc.receive_alert(firing(evidence=ev))
     assert ep.evidence.source == "prometheus"
@@ -73,6 +81,7 @@ def test_firing_with_evidence(lc):
 
 
 # ── Resolved ────────────────────────────────────────────────────────────
+
 
 def test_resolved_transitions_to_resolving(lc):
     ep = lc.receive_alert(firing(fp="fp1"))
@@ -97,6 +106,7 @@ def test_delayed_resolved_without_firing(lc):
 
 # ── Re-firing during resolving ──────────────────────────────────────────
 
+
 def test_refire_during_resolving(lc):
     lc.receive_alert(firing(fp="fp1"))
     lc.receive_alert(resolved(fp="fp1"))
@@ -107,12 +117,15 @@ def test_refire_during_resolving(lc):
 
 # ── New episode same fingerprint after resolution ───────────────────────
 
+
 def test_new_episode_after_verified(lc):
     ep1 = lc.receive_alert(firing(fp="fp1"))
     lc.receive_alert(resolved(fp="fp1"))
     healthy = EvidenceSnapshot(
         source="prometheus",
-        submissions_total=10, failures_total=0, failure_rate=0.0,
+        submissions_total=10,
+        failures_total=0,
+        failure_rate=0.0,
         latency_p95_s=0.5,
     )
     lc.verify_recovery(ep1.id, healthy)
@@ -125,6 +138,7 @@ def test_new_episode_after_verified(lc):
 
 
 # ── Recovery verification ───────────────────────────────────────────────
+
 
 def test_recovery_without_traffic_is_unverified(lc):
     ep = lc.receive_alert(firing(fp="fp1"))
@@ -140,7 +154,9 @@ def test_verified_recovery_with_healthy_traffic(lc):
     lc.receive_alert(resolved(fp="fp1"))
     healthy = EvidenceSnapshot(
         source="prometheus",
-        submissions_total=10, failures_total=0, failure_rate=0.0,
+        submissions_total=10,
+        failures_total=0,
+        failure_rate=0.0,
         latency_p95_s=0.5,
     )
     lc.verify_recovery(ep.id, healthy)
@@ -153,7 +169,9 @@ def test_unverified_when_failure_rate_high(lc):
     lc.receive_alert(resolved(fp="fp1"))
     bad = EvidenceSnapshot(
         source="prometheus",
-        submissions_total=10, failures_total=3, failure_rate=0.3,
+        submissions_total=10,
+        failures_total=3,
+        failure_rate=0.3,
         latency_p95_s=0.5,
     )
     lc.verify_recovery(ep.id, bad)
@@ -166,7 +184,9 @@ def test_unverified_when_latency_high(lc):
     lc.receive_alert(resolved(fp="fp1"))
     slow = EvidenceSnapshot(
         source="prometheus",
-        submissions_total=10, failures_total=0, failure_rate=0.0,
+        submissions_total=10,
+        failures_total=0,
+        failure_rate=0.0,
         latency_p95_s=5.0,
     )
     lc.verify_recovery(ep.id, slow)
@@ -175,6 +195,7 @@ def test_unverified_when_latency_high(lc):
 
 
 # ── Loading old records ─────────────────────────────────────────────────
+
 
 def test_list_and_get_episodes(lc):
     ep1 = lc.receive_alert(firing(fp="fp1", alertname="A"))
@@ -188,6 +209,7 @@ def test_list_and_get_episodes(lc):
 
 # ── Concurrency: two simultaneous firings for different fingerprints ────
 
+
 def test_concurrent_firings_create_separate_episodes(lc):
     ep1 = lc.receive_alert(firing(fp="fp-a"))
     ep2 = lc.receive_alert(firing(fp="fp-b"))
@@ -196,6 +218,7 @@ def test_concurrent_firings_create_separate_episodes(lc):
 
 
 # ── Out-of-order: resolved arrives before firing ────────────────────────
+
 
 def test_out_of_order_resolved_before_firing(lc):
     # Resolved arrives first (delayed event)
@@ -209,9 +232,11 @@ def test_out_of_order_resolved_before_firing(lc):
 
 # ── Seeded demo compatibility ───────────────────────────────────────────
 
+
 def test_seeded_demo_still_works():
     """The existing seeded incident store must still function."""
-    from app.service import IncidentStore
+    from app.services.incidents import IncidentStore
+
     store = IncidentStore()
     incident = store.get("SNT-001")
     assert incident.severity == "Critical"

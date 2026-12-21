@@ -19,11 +19,7 @@ def main():
     args = parser.parse_args()
     if args.trials < 1:
         parser.error("--trials must be positive")
-    title = (
-        "PayFlow payment latency"
-        if args.fault == "high_latency"
-        else "PayFlow payment errors"
-    )
+    title = "PayFlow payment latency" if args.fault == "high_latency" else "PayFlow payment errors"
     with (
         httpx.Client(base_url="http://localhost:8000/api/v1/") as ops,
         httpx.Client(base_url="http://localhost:8001/api/v1/") as pay,
@@ -62,17 +58,13 @@ def main():
             start = time.monotonic()
             try:
                 while time.monotonic() - start < 90:
-                    response = pay.post(
-                        "payments", json={"amount": 1, "currency": "USD"}
-                    )
+                    response = pay.post("payments", json={"amount": 1, "currency": "USD"})
                     allowed = {
                         "database_unavailable": (503,),
                         "high_error_rate": (201, 500),
                         "high_latency": (201,),
                     }
-                    assert response.status_code in allowed[args.fault], (
-                        response.status_code
-                    )
+                    assert response.status_code in allowed[args.fault], response.status_code
                     if incident_ids() - before:
                         samples.append(time.monotonic() - start)
                         print(f"Trial {trial + 1}: {samples[-1]:.2f} s", flush=True)

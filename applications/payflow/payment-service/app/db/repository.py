@@ -1,6 +1,8 @@
 from sqlalchemy import select
-from .models import PaymentRow
+
 from app.schemas.payments import Payment
+
+from .models import PaymentRow
 
 
 class PaymentRepository:
@@ -13,9 +15,7 @@ class PaymentRepository:
 
     async def recent(self, limit: int = 50):
         rows = await self.session.scalars(
-            select(PaymentRow)
-            .order_by(PaymentRow.created_at.desc(), PaymentRow.id)
-            .limit(limit)
+            select(PaymentRow).order_by(PaymentRow.created_at.desc(), PaymentRow.id).limit(limit)
         )
         return [Payment.model_validate(row, from_attributes=True) for row in rows]
 

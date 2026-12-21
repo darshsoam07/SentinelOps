@@ -1,5 +1,6 @@
 from fastapi import HTTPException
 from sqlalchemy import text
+
 from app.schemas.incidents import Audit, Incident
 from app.services.incidents import IncidentStore, incident_decision
 
@@ -28,9 +29,7 @@ class DatabaseIncidents:
             text(
                 "INSERT INTO audit_events(id,incident_id,record) VALUES (:id,:incident,CAST(:record AS jsonb))"
             ),
-            dict(
-                id=event.id, incident=event.incident_id, record=event.model_dump_json()
-            ),
+            dict(id=event.id, incident=event.incident_id, record=event.model_dump_json()),
         )
 
     @property
@@ -69,9 +68,7 @@ class DatabaseIncidents:
 
     async def status_counts(self):
         with self.engine.connect() as conn:
-            rows = conn.execute(
-                text("SELECT status, count(*) FROM incidents GROUP BY status")
-            )
+            rows = conn.execute(text("SELECT status, count(*) FROM incidents GROUP BY status"))
             return dict(rows.all())
 
     def get(self, id):
