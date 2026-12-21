@@ -1,5 +1,5 @@
-# Pin digest for production: FROM python:3.12.10-slim-bookworm@sha256:<DIGEST>
-FROM python:3.12.10-slim-bookworm AS builder
+# Pin digest for production: FROM python:3.12-slim-bookworm@sha256:<DIGEST>
+FROM python:3.12-slim-bookworm AS builder
 ARG SERVICE_PATH
 WORKDIR /build
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel
@@ -9,13 +9,17 @@ COPY ${SERVICE_PATH}/requirements.txt ./requirements.in
 RUN sed 's|^-c .*constraints-runtime\.txt|-c constraints-runtime.txt|' requirements.in > requirements.txt
 RUN pip install --no-cache-dir --prefix=/install /tmp/shared -r requirements.txt
 
-# Pin digest for production: FROM python:3.12.10-slim-bookworm@sha256:<DIGEST>
-FROM python:3.12.10-slim-bookworm
+# Pin digest for production: FROM python:3.12-slim-bookworm@sha256:<DIGEST>
+FROM python:3.12-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 ARG SERVICE_PATH
 WORKDIR /srv
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir --upgrade pip \
+    && rm -rf /usr/local/lib/python3.12/ensurepip
 COPY --from=builder /install /usr/local
-RUN rm -rf /usr/local/lib/python3.12/ensurepip
 COPY ${SERVICE_PATH}/app app
 COPY ${SERVICE_PATH}/alembic alembic
 COPY ${SERVICE_PATH}/alembic.ini .

@@ -114,7 +114,7 @@ def main():
         "DASHBOARD_PORT": str(dash_port),
     }
 
-    compose_cmd = ["docker-compose", "-p", project, "-f", str(ROOT / "docker-compose.yml")]
+    compose_cmd = ["docker", "compose", "-p", project, "-f", str(ROOT / "docker-compose.yml")]
 
     ops_url = f"http://127.0.0.1:{ops_port}"
     pay_url = f"http://127.0.0.1:{pay_port}"
