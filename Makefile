@@ -3,6 +3,7 @@
 SHELL := /bin/bash
 NAMESPACE ?= sentinelops
 CLUSTER_NAME ?= sentinelops
+COMPOSE_ENV_FILES := --env-file .env $(if $(wildcard .env.docker),--env-file .env.docker,)
 
 help:
 	@echo "SentinelOps Operations & Kubernetes Targets:"
@@ -71,13 +72,13 @@ test-dashboard:
 	@(cd dashboard && npm test)
 
 up:
-	@docker compose up -d --build
+	@docker compose $(COMPOSE_ENV_FILES) up -d --build
 
 down:
-	@docker compose down
+	@docker compose $(COMPOSE_ENV_FILES) down
 
 logs:
-	@docker compose logs -f
+	@docker compose $(COMPOSE_ENV_FILES) logs -f
 
 test: test-backend test-payflow test-dashboard
 
